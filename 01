@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nightfall: 밤의 정리장</title>
+    <style>
+        /* 1. Global & Reset */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body {
+            background: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Mobile Container Simulation */
+        #app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            max-height: 850px;
+            position: relative;
+            background: rgba(0, 0, 0, 0.2);
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        /* Background Stars */
+        .bg-star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: twinkle infinite alternate;
+        }
+
+        /* Screen Management */
+        .screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease-in-out;
+            z-index: 10;
+        }
+        .screen.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Typography & Components */
+        h1 { font-size: 24px; font-weight: 300; letter-spacing: 2px; margin-bottom: 10px; text-align: center; }
+        h2 { font-size: 20px; font-weight: 400; margin-bottom: 20px; text-align: center; color: #ddd; }
+        p { font-size: 14px; color: #aaa; text-align: center; line-height: 1.6; }
+        
+        .btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 16px 0;
+            width: 100%;
+            border-radius: 12px;
+            margin-top: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 16px;
+        }
+        .btn:hover { background: rgba(255, 255, 255, 0.2); }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; }
+
+        /* Screen Specifics */
+        /* 1. Splash */
+        #splash .logo { font-size: 32px; font-weight: 100; letter-spacing: 4px; animation: glow 3s infinite alternate; }
+        
+        /* 2. Home */
+        .dashboard-card {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 16px;
+            width: 100%;
+            text-align: center;
+            margin: 20px 0;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .empty-star { width: 50px; height: 50px; border: 2px dashed #555; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #555; margin-bottom: 10px; }
+
+        /* 3. Emotion Log */
+        .emotion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; margin-bottom: 20px; }
+        .emotion-btn {
+            height: 100px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            background: rgba(0,0,0,0.2);
+        }
+        .emotion-btn.selected { transform: scale(1.05); border: 2px solid white; }
+        .emotion-circle { width: 24px; height: 24px; border-radius: 50%; margin-bottom: 8px; }
+        textarea {
+            width: 100%; height: 80px; background: rgba(0,0,0,0.3); border: none; border-radius: 8px; color: white; padding: 12px; resize: none; margin-bottom: 20px;
+        }
+
+        /* 4. Star Gen */
+        #generated-star {
+            width: 100px; height: 100px; border-radius: 50%;
+            box-shadow: 0 0 30px currentColor;
+            margin: 40px auto;
+            animation: pulse 3s infinite;
+        }
+
+        /* 5. Constellation */
+        .constellation-area { width: 100%; height: 300px; position: relative; }
+        .c-star { width: 8px; height: 8px; border-radius: 50%; position: absolute; background: white; box-shadow: 0 0 10px white; }
+        .c-line { position: absolute; height: 1px; background: rgba(255,255,255,0.3); transform-origin: 0 0; }
+
+        /* 6. Sleep Routine */
+        .breath-circle {
+            width: 150px; height: 150px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            display: flex; align-items: center; justify-content: center;
+            margin: 40px auto;
+            font-size: 14px;
+            color: #ccc;
+        }
+
+        /* 7. Player */
+        .player-star { width: 4px; height: 4px; background: white; border-radius: 50%; box-shadow: 0 0 15px white; animation: fadeIO 4s infinite; }
+
+        /* Animations */
+        @keyframes twinkle { 0% { opacity: 0.2; transform: scale(0.8); } 100% { opacity: 0.8; transform: scale(1.2); } }
+        @keyframes glow { from { text-shadow: 0 0 10px #fff, 0 0 20px #764ba2; } to { text-shadow: 0 0 20px #fff, 0 0 30px #667eea; } }
+        @keyframes pulse { 0% { transform: scale(0.95); opacity: 0.8; } 50% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(0.95); opacity: 0.8; } }
+        @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.4); opacity: 1; } }
+        @keyframes fadeIO { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="bg-stars"></div>
+
+    <div id="splash" class="screen active">
+        <h1 class="logo">Nightfall</h1>
+        <p>오늘의 하루를 별로 남기세요</p>
+    </div>
+
+    <div id="home" class="screen">
+        <p style="margin-bottom: 5px;" id="date-display">December 16</p>
+        <h1>Good Evening</h1>
+        
+        <div class="dashboard-card">
+            <div class="empty-star" id="dashboard-star-icon">★</div>
+            <p id="dashboard-text">아직 별이 기록되지 않았어요</p>
+        </div>
+
+        <button class="btn btn-primary" onclick="nav('emotion-log')">감정 기록하기</button>
+        <button class="btn" onclick="nav('sleep-routine')">수면 사운드</button>
+        <button class="btn" style="border:none; opacity: 0.7;">오늘의 별 보기</button>
+    </div>
+
+    <div id="emotion-log" class="screen">
+        <h2>오늘의 감정은 어떤 색인가요?</h2>
+        
+        <div class="emotion-grid">
+            <div class="emotion-btn" onclick="selectEmotion('joy', '#F6E05E', '기쁨')">
+                <div class="emotion-circle" style="background: #F6E05E; box-shadow: 0 0 10px #F6E05E;"></div>
+                <span>기쁨</span>
+            </div>
+            <div class="emotion-btn" onclick="selectEmotion('anxiety', '#9F7AEA', '불안')">
+                <div class="emotion-circle" style="background: #9F7AEA; box-shadow: 0 0 10px #9F7AEA;"></div>
+                <span>불안</span>
+            </div>
+            <div class="emotion-btn" onclick="selectEmotion('sadness', '#4299E1', '슬픔')">
+                <div class="emotion-circle" style="background: #4299E1; box-shadow: 0 0 10px #4299E1;"></div>
+                <span>슬픔</span>
+            </div>
+            <div class="emotion-btn" onclick="selectEmotion('lethargy', '#718096', '무기력')">
+                <div class="emotion-circle" style="background: #718096; box-shadow: 0 0 10px #718096;"></div>
+                <span>무기력</span>
+            </div>
+        </div>
+
+        <p style="text-align: left; margin-bottom: 8px;">한 줄 기록 (선택)</p>
+        <textarea placeholder="오늘 가장 기억에 남는 순간은?"></textarea>
+        
+        <button class="btn btn-primary" onclick="generateStar()">별로 남기기</button>
+    </div>
+
+    <div id="star-gen" class="screen">
+        <div id="generated-star"></div>
+        <h2>별이 생성되었습니다</h2>
+        <p>"오늘의 감정이 밤하늘의 별이 되었어요."</p>
+        <p style="margin-top: 10px; font-size: 12px; color: #777;">잠시 후 별자리로 이동합니다...</p>
+    </div>
+
+    <div id="constellation" class="screen">
+        <h2>오늘의 별자리</h2>
+        <div class="constellation-area" id="constellation-area">
+            <div class="c-star" style="top: 30%; left: 20%; opacity: 0.6;"></div>
+            <div class="c-star" style="top: 50%; left: 40%; opacity: 0.6;"></div>
+            <div class="c-star" style="top: 40%; left: 70%; opacity: 0.6;"></div>
+            </div>
+        <div class="dashboard-card" style="min-height: auto; margin-top: 0; background: rgba(0,0,0,0.3);">
+            <p id="constellation-info">오늘의 별: <span id="star-name"></span></p>
+        </div>
+        <button class="btn btn-primary" onclick="nav('sleep-routine')">수면 루틴 시작하기</button>
+    </div>
+
+    <div id="sleep-routine" class="screen">
+        <h2>잠들 준비를 해볼까요?</h2>
+        <p>호흡에 집중하세요</p>
+        
+        <div class="breath-circle" id="breath-circle">
+            들이마시기
+        </div>
+
+        <div class="dashboard-card" style="margin-top: 30px; min-height: auto;">
+            <p style="font-weight: bold; margin-bottom: 5px;">추천 사운드</p>
+            <p id="rec-sound" style="color: #667eea;">Warm Night Piano</p>
+        </div>
+
+        <button class="btn btn-primary" onclick="startPlayer()">사운드 재생 & 화면 잠그기</button>
+    </div>
+
+    <div id="player" class="screen" style="background: black; justify-content: center;">
+        <div class="player-star"></div>
+        <p style="position: absolute; bottom: 50px; opacity: 0.5; font-size: 12px;">재생 중... 화면을 탭하면 종료됩니다.</p>
+    </div>
+
+</div>
+
+<script>
+    // 0. Initial Setup
+    const appData = {
+        selectedEmotion: null,
+        selectedColor: null,
+        emotionName: null
+    };
+
+    // Date Setup
+    const date = new Date();
+    document.getElementById('date-display').innerText = `${date.getMonth() + 1}월 ${date.getDate()}일`;
+
+    // Generate Background Stars
+    const bgContainer = document.getElementById('bg-stars');
+    for(let i=0; i<30; i++) {
+        const star = document.createElement('div');
+        star.classList.add('bg-star');
+        star.style.width = Math.random() * 2 + 1 + 'px';
+        star.style.height = star.style.width;
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.animationDuration = Math.random() * 3 + 2 + 's';
+        bgContainer.appendChild(star);
+    }
+
+    // 1. Navigation Logic
+    function nav(screenId) {
+        // Hide all screens
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        // Show target screen
+        document.getElementById(screenId).classList.add('active');
+
+        // Special Logic for Sleep Routine
+        if(screenId === 'sleep-routine') {
+            startBreathing();
+        }
+    }
+
+    // Splash Timeout
+    setTimeout(() => {
+        nav('home');
+    }, 2500);
+
+    // 2. Emotion Logic
+    function selectEmotion(type, color, name) {
+        appData.selectedEmotion = type;
+        appData.selectedColor = color;
+        appData.emotionName = name;
+
+        // Visual Feedback
+        document.querySelectorAll('.emotion-btn').forEach(btn => btn.classList.remove('selected'));
+        event.currentTarget.classList.add('selected');
+    }
+
+    function generateStar() {
+        if(!appData.selectedEmotion) {
+            alert("오늘의 감정을 선택해주세요.");
+            return;
+        }
+
+        // Apply visual to next screens
+        const starElement = document.getElementById('generated-star');
+        starElement.style.backgroundColor = appData.selectedColor;
+        starElement.style.boxShadow = `0 0 40px ${appData.selectedColor}`;
+
+        // Recommendation Logic
+        let soundName = "Warm Night Piano";
+        if(appData.selectedEmotion === 'anxiety') soundName = "Deep Blue Ambient";
+        if(appData.selectedEmotion === 'sadness') soundName = "Silent Star ASMR";
+        if(appData.selectedEmotion === 'lethargy') soundName = "Slow Synth Warm";
+        document.getElementById('rec-sound').innerText = soundName;
+        document.getElementById('star-name').innerText = appData.emotionName + "의 별";
+        document.getElementById('star-name').style.color = appData.selectedColor;
+
+        nav('star-gen');
+
+        // Add star to constellation after delay
+        setTimeout(() => {
+            addStarToConstellation();
+            nav('constellation');
+        }, 3000);
+    }
+
+    function addStarToConstellation() {
+        const area = document.getElementById('constellation-area');
+        const newStar = document.createElement('div');
+        newStar.classList.add('c-star');
+        newStar.style.backgroundColor = appData.selectedColor;
+        newStar.style.boxShadow = `0 0 15px ${appData.selectedColor}`;
+        newStar.style.top = '20%';
+        newStar.style.left = '60%';
+        newStar.style.width = '12px'; 
+        newStar.style.height = '12px';
+        newStar.style.zIndex = '5';
+        
+        // Simple Line drawing (simulation)
+        const line = document.createElement('div');
+        line.classList.add('c-line');
+        line.style.width = '100px'; 
+        line.style.top = '30%'; 
+        line.style.left = '20%';
+        line.style.transform = 'rotate(-20deg)'; // Just illustrative
+
+        area.appendChild(line);
+        area.appendChild(newStar);
+    }
+
+    // 3. Breathing Logic
+    function startBreathing() {
+        const circle = document.getElementById('breath-circle');
+        circle.style.animation = "breathe 8s infinite ease-in-out";
+        
+        let inhale = true;
+        const textLoop = setInterval(() => {
+            if(document.getElementById('sleep-routine').classList.contains('active')){
+                circle.innerText = inhale ? "내뱉기" : "들이마시기";
+                inhale = !inhale;
+            } else {
+                clearInterval(textLoop);
+            }
+        }, 4000);
+    }
+
+    // 4. Player Logic
+    function startPlayer() {
+        nav('player');
+        // Click to exit player
+        document.getElementById('player').onclick = () => {
+            nav('home');
+            // Update Dashboard
+            document.getElementById('dashboard-text').innerText = "오늘의 기록이 완료되었습니다.";
+            document.getElementById('dashboard-star-icon').innerText = "★";
+            document.getElementById('dashboard-star-icon').style.color = appData.selectedColor;
+            document.getElementById('dashboard-star-icon').style.border = "none";
+            document.getElementById('dashboard-star-icon').style.textShadow = `0 0 10px ${appData.selectedColor}`;
+        }
+    }
+
+</script>
+</body>
+</html>
